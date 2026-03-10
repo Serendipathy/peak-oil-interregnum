@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Moving Target: 70 Years of Peak Oil Predictions</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=IBM+Plex+Sans:wght@300;400;600&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161d;
+    --border: #1f2330;
+    --supply: #ff7043;
+    --demand: #26c6da;
+    --supply-dim: rgba(255,112,67,0.15);
+    --demand-dim: rgba(38,198,218,0.15);
+    --diagonal: rgba(255,255,255,0.07);
+    --text: #e0e4ef;
+    --muted: #5a6070;
+    --accent: #f7c948;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height: 100vh;
+    padding: 32px 24px 48px;
+  }
+
+  .header {
+    max-width: 960px;
+    margin: 0 auto 32px;
+  }
+
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+
+  h1 {
+    font-size: clamp(22px, 3.5vw, 36px);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #fff;
+    margin-bottom: 12px;
+  }
+
+  .subtitle {
+    font-size: 14px;
+    color: var(--muted);
+    max-width: 640px;
+    line-height: 1.6;
+  }
+
+  .chart-container {
+    max-width: 960px;
+    margin: 0 auto 28px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 28px 24px 20px;
+    position: relative;
+  }
+
+  canvas {
+    display: block;
+    width: 100% !important;
+  }
+
+  /* legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    max-width: 960px;
+    margin: 0 auto 20px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+  }
+
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .legend-line {
+    width: 24px; height: 2px;
+    flex-shrink: 0;
+  }
+
+  /* tooltip override */
+  #tooltip {
+    position: fixed;
+    background: #1a1d26;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 12px 14px;
+    pointer-events: none;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    line-height: 1.6;
+    max-width: 240px;
+    z-index: 999;
+    display: none;
+  }
+
+  #tooltip .tt-year { font-size: 14px; font-weight: 500; color: #fff; }
+  #tooltip .tt-org  { color: var(--accent); }
+  #tooltip .tt-note { color: var(--muted); margin-top: 4px; }
+
+  /* annotations */
+  .annotations {
+    max-width: 960px;
+    margin: 0 auto 32px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+
+  .ann-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    padding: 12px 14px;
+    border-radius: 2px;
+  }
+
+  .ann-card h3 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  .ann-card p {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+
+  .source-note {
+    max-width: 960px;
+    margin: 0 auto;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: #3a3f50;
+    line-height: 1.7;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="eyebrow">Epistemological Analysis · 1956 – 2026</div>
+  <h1>The Moving Target:<br>70 Years of Peak Oil Predictions</h1>
+  <p class="subtitle">
+    Each point plots <em>when</em> a prediction was made (x-axis) against <em>when</em> the peak was predicted to occur (y-axis).
+    The diagonal reference line marks predictions equal to the year made — i.e., "it's already happening now."
+    Hover over points for source details.
+  </p>
+</div>
+
+<div class="chart-container">
+  <canvas id="chart" height="520"></canvas>
+</div>
+
+<div class="legend">
+  <div class="legend-item">
+    <div class="legend-dot" style="background:var(--supply)"></div>
+    Supply-side peak (when will we run out?)
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:var(--demand)"></div>
+    Demand-side peak (when will transition end demand?)
+  </div>
+  <div class="legend-item">
+    <div class="legend-line" style="background:rgba(255,255,255,0.15)"></div>
+    y = x reference line (prediction = "now")
+  </div>
+  <div class="legend-item">
+    <div class="legend-line" style="background:rgba(255,255,255,0.08); border-top: 1px dashed rgba(255,255,255,0.2)"></div>
+    +15 yr drift band
+  </div>
+</div>
+
+<div class="annotations">
+  <div class="ann-card">
+    <h3>The Supply Era (1956–2012)</h3>
+    <p>Predictions consistently placed peak ~10–30 years ahead. Each time the deadline passed, forecasters revised forward. The shale revolution (2008–2015) finally broke the supply-scarcity thesis.</p>
+  </div>
+  <div class="ann-card">
+    <h3>The Demand Era (2016–2026)</h3>
+    <p>Focus shifted from supply to demand. Initial predictions (IEA 2021, BP 2020) placed peak as already past. As reality diverged, predicted peaks drifted back toward 2030–2050 — the <em>same drift in reverse</em>.</p>
+  </div>
+  <div class="ann-card">
+    <h3>The Epistemological Pattern</h3>
+    <p>In both eras, forecasters systematically overestimated the speed of the paradigm shift they believed in — scarcity in era 1, transition in era 2. Predictions chase ideology more than data.</p>
+  </div>
+</div>
+
+<div id="tooltip"></div>
+
+<div class="source-note">
+  Sources: Hubbert (1956, 1969, 1974) via Wikipedia/AAPG; Carter (1977) speech; Campbell & Laherrère, Scientific American (1998); Deffeyes, Princeton (2001, 2005); 
+  Bentley et al., Energy Exploration & Exploitation (2002); ASPO newsletters (2004–2008); UK Energy Research Centre (2009); IEA WEO (2010, 2021, 2022, 2023, 2024, 2025); 
+  BP Energy Outlook (2019, 2020, 2021, 2023, 2024, 2025); McKinsey (2021, 2023); EIA IEO (2024); OPEC WOO (2024, 2025); TotalEnergies (2025); Energy Watch Group (2007).
+  Note: Demand-side predictions use "peak demand" year; supply-side use "peak production" year. Some demand-peak points show range midpoints.
+</div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────────────
+// Supply-side: "when will oil production peak / run out?"
+const supplyData = [
+  { x:1956, y:1970,  org:"M. King Hubbert", note:"US lower-48 production — proved correct" },
+  { x:1956, y:2000,  org:"M. King Hubbert", note:"Global peak estimate, 1956 paper" },
+  { x:1969, y:2000,  org:"M. King Hubbert", note:"Global peak revised" },
+  { x:1972, y:1995,  org:"Club of Rome / Limits to Growth", note:"Implied resource exhaustion ~1990–2000" },
+  { x:1974, y:1995,  org:"M. King Hubbert", note:"World peak 'if current trends continue'" },
+  { x:1977, y:1985,  org:"President Carter (US)", note:"'World oil production can keep going 6–8 more years'" },
+  { x:1980, y:1990,  org:"Various OPEC-era analysts", note:"Post-shock pessimism; assumed continued demand growth" },
+  { x:1989, y:1996,  org:"Colin Campbell", note:"First systematic estimate of global supply peak" },
+  { x:1995, y:2000,  org:"Colin Campbell (revised)", note:"Updated estimate; pushed slightly forward" },
+  { x:1998, y:2008,  org:"Campbell & Laherrère, Scientific American", note:"'Within 10 years' of article publication" },
+  { x:2001, y:2005,  org:"Kenneth Deffeyes, Princeton", note:"Predicted peak 2003–2006, central ~2005" },
+  { x:2002, y:2010,  org:"Bentley et al. (Energy Exploration)", note:"Analytical review; global midpoint ~2010–2011" },
+  { x:2004, y:2010,  org:"ASPO (Campbell)", note:"Association for Study of Peak Oil newsletter" },
+  { x:2005, y:2005,  org:"Kenneth Deffeyes", note:"Famous 'Thanksgiving Day 2005' prediction" },
+  { x:2007, y:2006,  org:"Energy Watch Group (Germany)", note:"Claimed peak had already occurred in 2006" },
+  { x:2007, y:2011,  org:"ASPO newsletter (July 2007)", note:"Revised peak slightly forward" },
+  { x:2008, y:2010,  org:"ASPO (revised)", note:"Newsletter #89; advanced from 2011 to 2010" },
+  { x:2009, y:2020,  org:"UK Energy Research Centre", note:"'Peak before 2020 likely; before 2030 certain'" },
+  { x:2010, y:2006,  org:"IEA World Energy Outlook 2010", note:"Retrospective: 'conventional crude peaked in 2006'" },
+];
+
+// Demand-side: "when will demand peak due to energy transition?"
+const demandData = [
+  { x:2016, y:2040,  org:"IEA / mainstream consensus", note:"Early demand-peak framing; 'after 2040' common" },
+  { x:2018, y:2040,  org:"IEA STEPS scenario", note:"Long-run demand plateau/decline after ~2040" },
+  { x:2019, y:2019,  org:"BP (extreme scenario)", note:"'Demand may have already peaked in 2019'" },
+  { x:2020, y:2019,  org:"BP (pandemic scenario)", note:"Pandemic prompted 'peak already past' scenario" },
+  { x:2021, y:2021,  org:"IEA Net Zero Emissions (NZE)", note:"NZE scenario: demand peaked in 2021, must fall fast" },
+  { x:2021, y:2029,  org:"McKinsey Global Energy Perspective", note:"Peak demand late 2020s, plateau then decline" },
+  { x:2022, y:2024,  org:"IEA APS scenario (WEO 2022)", note:"Announced Pledges Scenario peak ~2024" },
+  { x:2022, y:2035,  org:"IEA STEPS (WEO 2022)", note:"Stated Policies Scenario; plateau from ~2035" },
+  { x:2023, y:2025,  org:"BP Energy Outlook 2023", note:"Peak demand 'before 2025' in central scenario" },
+  { x:2023, y:2030,  org:"IEA STEPS (WEO 2023)", note:"Revised; 'peaks before 2030 in all scenarios'" },
+  { x:2024, y:2030,  org:"BP (revised from 2025)", note:"Pushed peak forecast from 2025 to ~2030" },
+  { x:2024, y:2030,  org:"Vitol (CEO Russell Hardy)", note:"'Peak in about 2030, rapid decline after 2040'" },
+  { x:2024, y:2045,  org:"OPEC WOO 2024", note:"'No peak before 2045'; demand ~116 mb/d in 2045" },
+  { x:2024, y:2050,  org:"EIA International Energy Outlook", note:"Peak or plateau ~2050 in reference case" },
+  { x:2025, y:2030,  org:"IEA STEPS (WEO 2025)", note:"'Plateau around 105.5 mb/d by end of decade'" },
+  { x:2025, y:2035,  org:"BP Energy Outlook 2025", note:"Peak demand pushed to 'mid-2030s'" },
+  { x:2025, y:2040,  org:"TotalEnergies (2025 revision)", note:"'Delayed peak by a decade' from earlier ~2030 view" },
+  { x:2025, y:2050,  org:"IEA Current Policies Scenario (CPS)", note:"113 mb/d by 2050; no meaningful peak this century" },
+  { x:2025, y:2050,  org:"OPEC WOO 2025", note:"123 mb/d by 2050; 'we have passed peak of peak oil idea'" },
+];
+
+// ─── REFERENCE LINES ─────────────────────────────────────────────────────────
+const xMin = 1954, xMax = 2028, yMin = 1954, yMax = 2058;
+
+// Diagonal y=x
+const diagLine = [{ x: xMin, y: xMin }, { x: xMax, y: xMax }];
+// +15 yr drift
+const plus15   = [{ x: xMin, y: xMin+15 }, { x: xMax, y: xMax+15 }];
+// +25 yr drift
+const plus25   = [{ x: xMin, y: xMin+25 }, { x: xMax, y: xMax+25 }];
+// "Now" vertical line
+const nowLine  = [{ x: 2026, y: yMin }, { x: 2026, y: yMax }];
+
+// ─── CHART ───────────────────────────────────────────────────────────────────
+const ctx = document.getElementById('chart').getContext('2d');
+
+const chart = new Chart(ctx, {
+  type: 'scatter',
+  data: {
+    datasets: [
+      // Reference lines first (behind)
+      {
+        label: 'y = x (prediction = now)',
+        data: diagLine,
+        type: 'line',
+        borderColor: 'rgba(255,255,255,0.13)',
+        borderWidth: 1,
+        borderDash: [],
+        pointRadius: 0,
+        fill: false,
+        order: 10,
+      },
+      {
+        label: '+15 yr drift',
+        data: plus15,
+        type: 'line',
+        borderColor: 'rgba(255,255,255,0.06)',
+        borderWidth: 1,
+        borderDash: [4,4],
+        pointRadius: 0,
+        fill: false,
+        order: 10,
+      },
+      {
+        label: '+25 yr drift',
+        data: plus25,
+        type: 'line',
+        borderColor: 'rgba(255,255,255,0.04)',
+        borderWidth: 1,
+        borderDash: [2,6],
+        pointRadius: 0,
+        fill: false,
+        order: 10,
+      },
+      {
+        label: 'Today (2026)',
+        data: nowLine,
+        type: 'line',
+        borderColor: 'rgba(247,201,72,0.25)',
+        borderWidth: 1,
+        borderDash: [3,5],
+        pointRadius: 0,
+        fill: false,
+        order: 10,
+      },
+      // Supply data
+      {
+        label: 'Supply-side peak (running out)',
+        data: supplyData,
+        backgroundColor: 'rgba(255,112,67,0.85)',
+        borderColor: 'rgba(255,112,67,0.3)',
+        borderWidth: 1,
+        pointRadius: 6,
+        pointHoverRadius: 9,
+        order: 1,
+      },
+      // Demand data
+      {
+        label: 'Demand-side peak (energy transition)',
+        data: demandData,
+        backgroundColor: 'rgba(38,198,218,0.85)',
+        borderColor: 'rgba(38,198,218,0.3)',
+        borderWidth: 1,
+        pointRadius: 6,
+        pointHoverRadius: 9,
+        order: 1,
+      },
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: true,
+    animation: {
+      duration: 900,
+      easing: 'easeOutCubic'
+    },
+    layout: {
+      padding: { top: 12, right: 20, bottom: 8, left: 8 }
+    },
+    scales: {
+      x: {
+        type: 'linear',
+        min: xMin,
+        max: xMax,
+        title: {
+          display: true,
+          text: 'YEAR PREDICTION WAS MADE',
+          color: '#3a3f50',
+          font: { family: "'IBM Plex Mono', monospace", size: 10, weight: '500' },
+          padding: { top: 10 }
+        },
+        ticks: {
+          stepSize: 5,
+          color: '#3a3f50',
+          font: { family: "'IBM Plex Mono', monospace", size: 10 },
+          callback: v => v % 10 === 0 ? v : null,
+        },
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        border: { color: 'rgba(255,255,255,0.08)' }
+      },
+      y: {
+        type: 'linear',
+        min: yMin,
+        max: yMax,
+        title: {
+          display: true,
+          text: 'PREDICTED YEAR OF PEAK',
+          color: '#3a3f50',
+          font: { family: "'IBM Plex Mono', monospace", size: 10, weight: '500' },
+          padding: { bottom: 10 }
+        },
+        ticks: {
+          stepSize: 5,
+          color: '#3a3f50',
+          font: { family: "'IBM Plex Mono', monospace", size: 10 },
+          callback: v => v % 10 === 0 ? v : null,
+        },
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        border: { color: 'rgba(255,255,255,0.08)' }
+      }
+    },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        enabled: false,
+        external: function(context) {
+          const tt = document.getElementById('tooltip');
+          const { chart, tooltip } = context;
+          if (tooltip.opacity === 0) { tt.style.display = 'none'; return; }
+
+          const dp = tooltip.dataPoints?.[0];
+          if (!dp) { tt.style.display = 'none'; return; }
+
+          const dsIdx = dp.datasetIndex;
+          const ptIdx = dp.dataIndex;
+          const datasets = [null, null, null, null, supplyData, demandData];
+          const src = datasets[dsIdx]?.[ptIdx];
+          if (!src) { tt.style.display = 'none'; return; }
+
+          const era = dsIdx === 4 ? '🔴 Supply-side' : '🔵 Demand-side';
+          const lag = src.y - src.x;
+          const lagStr = lag >= 0 ? `+${lag} yrs ahead` : `${Math.abs(lag)} yrs ALREADY PAST`;
+
+          tt.innerHTML = `
+            <div class="tt-year">${src.x} → ${src.y}</div>
+            <div class="tt-org">${era}: ${src.org}</div>
+            <div class="tt-note">${src.note}</div>
+            <div class="tt-note" style="margin-top:6px;color:#8899aa;">Prediction lead: <strong style="color:#f7c948">${lagStr}</strong></div>
+          `;
+
+          const pos = chart.canvas.getBoundingClientRect();
+          tt.style.display = 'block';
+          tt.style.left = (pos.left + window.scrollX + tooltip.caretX + 14) + 'px';
+          tt.style.top  = (pos.top  + window.scrollY + tooltip.caretY - 30) + 'px';
+        }
+      }
+    }
+  }
+});
+
+// ─── CUSTOM ANNOTATIONS (drawn on canvas after render) ───────────────────────
+const orig = chart.draw.bind(chart);
+chart.draw = function() {
+  orig();
+  const ctx2 = chart.ctx;
+  const xScale = chart.scales.x;
+  const yScale = chart.scales.y;
+
+  function px(xVal, yVal) {
+    return { x: xScale.getPixelForValue(xVal), y: yScale.getPixelForValue(yVal) };
+  }
+
+  ctx2.save();
+  ctx2.font = "10px 'IBM Plex Mono', monospace";
+  ctx2.fillStyle = 'rgba(247,201,72,0.5)';
+
+  // "Today" label
+  const todayX = xScale.getPixelForValue(2026);
+  ctx2.fillText('TODAY', todayX + 4, yScale.getPixelForValue(yMax - 1));
+
+  // Diagonal label
+  ctx2.fillStyle = 'rgba(255,255,255,0.18)';
+  const d1 = px(1990, 1990);
+  ctx2.save();
+  ctx2.translate(d1.x, d1.y);
+  ctx2.rotate(-Math.PI/4);
+  ctx2.fillText('y = x  (peak = now)', -30, -6);
+  ctx2.restore();
+
+  // +15 yr drift label
+  ctx2.fillStyle = 'rgba(255,255,255,0.1)';
+  const d2 = px(1970, 1987);
+  ctx2.save();
+  ctx2.translate(d2.x, d2.y);
+  ctx2.rotate(-Math.PI/4);
+  ctx2.fillText('+15 yrs', 0, -5);
+  ctx2.restore();
+
+  // "Shale revolution" annotation band
+  const shaleX1 = xScale.getPixelForValue(2008);
+  const shaleX2 = xScale.getPixelForValue(2015);
+  const shaleY1 = yScale.getPixelForValue(yMax);
+  const shaleY2 = yScale.getPixelForValue(yMin);
+  ctx2.fillStyle = 'rgba(255,255,255,0.02)';
+  ctx2.fillRect(shaleX1, shaleY1, shaleX2-shaleX1, shaleY2-shaleY1);
+  ctx2.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx2.fillText('shale boom', shaleX1 + 3, shaleY1 + 14);
+
+  // "Demand era begins" annotation
+  const demandX = xScale.getPixelForValue(2016);
+  ctx2.strokeStyle = 'rgba(38,198,218,0.12)';
+  ctx2.setLineDash([3,4]);
+  ctx2.beginPath();
+  ctx2.moveTo(demandX, yScale.getPixelForValue(yMax));
+  ctx2.lineTo(demandX, yScale.getPixelForValue(yMin));
+  ctx2.stroke();
+  ctx2.setLineDash([]);
+  ctx2.fillStyle = 'rgba(38,198,218,0.35)';
+  ctx2.fillText('demand-peak era', demandX + 4, shaleY1 + 14);
+
+  ctx2.restore();
+};
+chart.draw();
+</script>
+</body>
+</html>
